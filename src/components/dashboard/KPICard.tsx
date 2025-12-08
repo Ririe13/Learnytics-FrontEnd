@@ -23,8 +23,9 @@ export function KPICard({ title, value, subtitle, icon: Icon, trend, index = 0 }
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: index * 0.1, duration: 0.4 }}
+            className="h-full"
         >
-            <Card className="card-gradient shadow-card transition-smooth hover:shadow-soft p-6 border-2">
+            <Card className="card-gradient shadow-card transition-smooth hover:shadow-soft p-6 border-2 h-full min-h-[120px]">
                 <div className="flex items-start justify-between">
                     <div className="flex-1">
                         <p className="text-sm font-medium text-muted-foreground mb-1">{title}</p>
@@ -36,10 +37,12 @@ export function KPICard({ title, value, subtitle, icon: Icon, trend, index = 0 }
                         >
                             {value}
                         </motion.h3>
-                        {subtitle && (
+                        {subtitle ? (
                             <p className={`text-xs ${trend ? trendColors[trend] : "text-muted-foreground"}`}>
                                 {subtitle}
                             </p>
+                        ) : (
+                            <p className="text-xs opacity-0 select-none">placeholder</p>
                         )}
                     </div>
                     <motion.div

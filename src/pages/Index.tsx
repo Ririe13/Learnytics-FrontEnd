@@ -2,16 +2,14 @@ import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Users, TrendingUp, Target, Clock, Loader2 } from "lucide-react";
 import { useDashboardStore } from "@/store/dashboardStore";
-import { getInsightSummary, getRecords, getStudentDetail, getMLRecommendations, getLeaderboard, LeaderboardEntry } from "@/services/api";
-import { InsightSummary, StudentRecord, StudentDetail, MLRecommendation } from "@/types/learning";
+import { getInsightSummary, getLeaderboard, LeaderboardEntry } from "@/services/api";
+import { InsightSummary } from "@/types/learning";
 import { KPICard } from "@/components/dashboard/KPICard";
 import { TrendChart } from "@/components/dashboard/TrendChart";
 import { ModuleBarChart } from "@/components/dashboard/ModuleBarChart";
-import { CompletionDonut } from "@/components/dashboard/CompletionDonut";
-import { ScoreTimeScatter } from "@/components/dashboard/ScoreTimeScatter";
+ 
+ 
 import { FilterPanel } from "@/components/dashboard/FilterPanel";
-import { DataTable } from "@/components/dashboard/DataTable";
-import { StudentDetailModal } from "@/components/dashboard/StudentDetailModal";
 import { Leaderboard } from "@/components/dashboard/Leaderboard";
 import { AppNavbar } from "@/components/AppNavbar";
 import { useToast } from "@/hooks/use-toast";
@@ -20,24 +18,18 @@ const Index = () => {
     const { filters } = useDashboardStore();
     const { toast } = useToast();
     const [insights, setInsights] = useState<InsightSummary | null>(null);
-    const [records, setRecords] = useState<StudentRecord[]>([]);
     const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
     const [loading, setLoading] = useState(true);
-    const [selectedStudent, setSelectedStudent] = useState<StudentDetail | null>(null);
-    const [recommendations, setRecommendations] = useState<MLRecommendation[]>([]);
-    const [modalOpen, setModalOpen] = useState(false);
 
     useEffect(() => {
         const fetchData = async () => {
             setLoading(true);
             try {
-                const [insightsData, recordsData, leaderboardData] = await Promise.all([
+                const [insightsData, leaderboardData] = await Promise.all([
                     getInsightSummary(filters),
-                    getRecords({ ...filters, limit: 100 }),
                     getLeaderboard({ limit: 10, cohort: filters.cohort, module: filters.module }),
                 ]);
                 setInsights(insightsData);
-                setRecords(recordsData);
                 setLeaderboard(leaderboardData);
             } catch (error) {
                 console.error("Error fetching data:", error);
@@ -53,23 +45,6 @@ const Index = () => {
         fetchData();
     }, [filters, toast]);
 
-    const handleViewStudentDetails = async (studentId: string) => {
-        try {
-            const [detail, recs] = await Promise.all([
-                getStudentDetail(studentId),
-                getMLRecommendations(studentId),
-            ]);
-            setSelectedStudent(detail);
-            setRecommendations(recs);
-            setModalOpen(true);
-        } catch {
-            toast({
-                title: "Error",
-                description: "Failed to load student details",
-                variant: "destructive",
-            });
-        }
-    };
 
     if (loading) {
         return (
@@ -92,7 +67,8 @@ const Index = () => {
             <AppNavbar />
 
             <motion.header
-                className="card-gradient shadow-soft border-b-2 border-border"
+                id="dashboard"
+                className="card-gradient shadow-soft border-b-2 border-border scroll-mt-24"
                 initial={{ opacity: 0, y: -20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5 }}
@@ -115,33 +91,27 @@ const Index = () => {
             <main className="container mx-auto px-4 py-8 space-y-8">
                 <FilterPanel />
 
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <section className="contents">
+                <div id="kpi" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 scroll-mt-24">
                     <KPICard title="Total Students" value={insights.kpi.totalStudents} icon={Users} index={0} />
                     <KPICard title="Average Score" value={insights.kpi.avgScore} subtitle="Out of 100" icon={TrendingUp} trend={insights.kpi.avgScore >= 75 ? "up" : "neutral"} index={1} />
                     <KPICard title="Completion Rate" value={`${Math.round(insights.kpi.completionRate * 100)}%`} icon={Target} trend={insights.kpi.completionRate >= 0.8 ? "up" : "neutral"} index={2} />
                     <KPICard title="Avg Study Time" value={`${insights.kpi.avgTimeSpent} min`} icon={Clock} index={3} />
                 </div>
+                </section>
 
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     <TrendChart data={insights.trend} />
                     <ModuleBarChart data={insights.modulePerformance} />
                 </div>
 
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    <CompletionDonut data={insights.completionStatus} />
-                    <ScoreTimeScatter data={insights.scoreTimeCorrelation} />
-                </div>
+                
 
-                <Leaderboard data={leaderboard} />
-                <DataTable data={records} onViewDetails={handleViewStudentDetails} />
+                <div id="leaderboard">
+                    <Leaderboard data={leaderboard} />
+                </div>
             </main>
 
-            <StudentDetailModal
-                open={modalOpen}
-                onClose={() => setModalOpen(false)}
-                studentDetail={selectedStudent}
-                recommendations={recommendations}
-            />
         </div>
     );
 };
